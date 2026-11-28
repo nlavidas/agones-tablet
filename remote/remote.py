@@ -21,6 +21,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CFG = json.loads((ROOT / "remote.json").read_text(encoding="utf-8"))
+# Τοπικές ρυθμίσεις του υπολογιστή (π.χ. broadlink_host, listen_host), εκτός GitHub.
+for _local in (ROOT.parent.parent / "local.json", ROOT / "local.json"):
+    try:
+        CFG.update(json.loads(_local.read_text(encoding="utf-8-sig")))
+    except (OSError, ValueError):
+        pass
 if len(sys.argv) > 2 and sys.argv[1] == "demo":
     CFG["today_url"] = sys.argv[2]
 CODES_FILE = ROOT / "codes.json"
@@ -433,7 +439,7 @@ def serve(demo=False):
     control = Control()
     threading.Thread(target=control_loop, args=(control,), daemon=True).start()
     threading.Thread(target=auto_loop, args=(remote, today, control), daemon=True).start()
-    srv = ThreadingHTTPServer(("0.0.0.0", CFG["port"]), make_handler(remote, today, Board(), control))
+    srv = ThreadingHTTPServer((CFG.get("listen_host") or "0.0.0.0", CFG["port"]), make_handler(remote, today, Board(), control))
     print(f"\nΣτο tablet άνοιξε:  http://{lan_ip()}:{CFG['port']}/\n")
     srv.serve_forever()
 
