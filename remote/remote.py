@@ -303,12 +303,18 @@ class Control:
             return
         ip = lan_ip()
         body = json.dumps({"u": dt.datetime.now().isoformat(timespec="minutes"), "o": self.ovr,
-                           "asus": f"http://{ip}:{CFG['port']}/"}, ensure_ascii=False).encode("utf-8")
+                           "asus": asus_address(ip)}, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(f"{self.base}/{self.topic}-state", data=body, method="POST")
         with urllib.request.urlopen(req, timeout=20):
             pass
         self.published = time.time()
         self.ip = ip
+
+
+def asus_address(ip):
+    if (CFG.get("listen_host") or "0.0.0.0") == "127.0.0.1":
+        return f"https://nlavidas.github.io/agones-tablet/asus.html#{control_topic()}"
+    return f"http://{ip}:{CFG['port']}/"
 
 
 def effective_plan(day, control):
@@ -340,6 +346,55 @@ def control_loop(control):
         except Exception as e:
             print("κινητό:", e.__class__.__name__)
         time.sleep(30)
+
+
+def asus_loop(remote):
+    """Τηλεκοντρόλ του Asus μέσω ntfy, για υπολογιστή χωρίς κανόνα στο Τείχος προστασίας:
+    το Asus στέλνει στο <topic>-asus και ο υπολογιστής απαντά στο <topic>-asus-ack."""
+    topic = control_topic()
+    if not topic:
+        return
+    base = CFG.get("ntfy", "https://ntfy.sh").rstrip("/")
+    since = str(int(time.time()))
+    names = set(CFG.get("keys_to_learn", []))
+    while True:
+        try:
+            url = f"{base}/{topic}-asus/json?since={since}"
+            with urllib.request.urlopen(url, timeout=120) as r:
+                for raw in r:
+                    try:
+                        ev = json.loads(raw.decode("utf-8"))
+                    except ValueError:
+                        continue
+                    if ev.get("event") != "message":
+                        continue
+                    since = ev.get("id", since)
+                    if time.time() - float(ev.get("time", 0)) > 60:
+                        continue
+                    try:
+                        cmd = json.loads(ev.get("message", ""))
+                    except ValueError:
+                        continue
+                    ack = {"id": str(cmd.get("id", "")), "ok": False}
+                    try:
+                        if str(cmd.get("ch", "")).isdigit():
+                            remote.channel(int(cmd["ch"]))
+                            ack["ok"] = True
+                        elif cmd.get("key") in names:
+                            remote.key(cmd["key"])
+                            ack["ok"] = True
+                    except Exception as e:
+                        ack["error"] = e.__class__.__name__
+                    req = urllib.request.Request(f"{base}/{topic}-asus-ack",
+                                                 data=json.dumps(ack).encode("utf-8"), method="POST")
+                    try:
+                        with urllib.request.urlopen(req, timeout=20):
+                            pass
+                    except Exception:
+                        pass
+        except Exception as e:
+            print("Asus:", e.__class__.__name__)
+            time.sleep(5)
 
 
 def auto_loop(remote, today, control):
@@ -439,6 +494,7 @@ def serve(demo=False):
     control = Control()
     threading.Thread(target=control_loop, args=(control,), daemon=True).start()
     threading.Thread(target=auto_loop, args=(remote, today, control), daemon=True).start()
+    threading.Thread(target=asus_loop, args=(remote,), daemon=True).start()
     srv = ThreadingHTTPServer((CFG.get("listen_host") or "0.0.0.0", CFG["port"]), make_handler(remote, today, Board(), control))
     print(f"\nΣτο tablet άνοιξε:  http://{lan_ip()}:{CFG['port']}/\n")
     srv.serve_forever()
@@ -448,6 +504,13 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "serve"
     if cmd == "learn":
         learn(relearn=len(sys.argv) > 2 and sys.argv[2] == "all")
+    elif cmd == "found":
+        try:
+            find_device(quit_on_fail=False)
+            sys.exit(0)
+        except RuntimeError as e:
+            print(e)
+            sys.exit(1)
     elif cmd == "check":
         left = missing_keys()
         print("ok" if not left else "λείπουν: " + ", ".join(left))

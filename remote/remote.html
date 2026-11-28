@@ -44,21 +44,55 @@ body { font-family: "GFS Neohellenic", Georgia, "Times New Roman", serif; -webki
 (function () {
   var state = null, tab = "games", page = 0, busy = false, failed = false;
   var main = document.getElementById("main");
+  // Από το GitHub (https) το τηλεκοντρόλ στέλνει μέσω ntfy, με τον κωδικό του υπολογιστή.
+  var NTFY = "https://ntfy.sh", relay = location.protocol === "https:";
+  var topic = (location.hash || "").replace(/^#/, "");
+  if (relay) {
+    try { if (topic) { localStorage.setItem("asus-topic", topic); } else { topic = localStorage.getItem("asus-topic") || ""; } } catch (e) {}
+  }
 
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function mins(s) { var p = s.split(":"); var m = parseInt(p[0], 10) * 60 + parseInt(p[1], 10); return m < 300 ? m + 1440 : m; }
   function nowMins() { var d = new Date(); var m = d.getHours() * 60 + d.getMinutes(); return m < 300 ? m + 1440 : m; }
 
-  function xhr(method, url, cb) {
+  function xhr(method, url, cb, body, raw) {
     var r = new XMLHttpRequest();
     r.open(method, url, true);
     r.onreadystatechange = function () {
       if (r.readyState !== 4) { return; }
+      if (raw) { cb(r.status === 200 ? r.responseText : null); return; }
       var data = null;
       try { data = JSON.parse(r.responseText); } catch (e) { data = null; }
       cb(r.status === 200 ? data : null);
     };
-    r.send(null);
+    r.send(body || null);
+  }
+
+  function relaySend(cmd, cb) {
+    var id = String(new Date().getTime()) + String(Math.floor(Math.random() * 1000));
+    var since = Math.floor(new Date().getTime() / 1000) - 5, tries = 0;
+    cmd.id = id;
+    xhr("POST", NTFY + "/" + topic + "-asus", function (r) {
+      if (r === null) { cb(null); return; }
+      function check() {
+        tries++;
+        xhr("GET", NTFY + "/" + topic + "-asus-ack/json?poll=1&since=" + since, function (txt) {
+          var lines = (txt || "").split("\n"), i, ev, m;
+          for (i = 0; i < lines.length; i++) {
+            try { ev = JSON.parse(lines[i]); m = JSON.parse(ev.message || "{}"); } catch (e) { continue; }
+            if (m.id === id) { cb({ ok: !!m.ok }); return; }
+          }
+          if (tries < 8) { setTimeout(check, 2000); } else { cb(null); }
+        }, null, true);
+      }
+      setTimeout(check, 1500);
+    }, JSON.stringify(cmd), true);
+  }
+
+  function post(kind, value, cb) {
+    if (!relay) { xhr("POST", "/api/" + kind + "/" + value, cb); return; }
+    var cmd = {}; cmd[kind] = value;
+    relaySend(cmd, cb);
   }
 
   function games() {
@@ -87,19 +121,20 @@ body { font-family: "GFS Neohellenic", Georgia, "Times New Roman", serif; -webki
   }
 
   function render() {
+    if (relay && !topic) { if (!document.getElementById("code")) { askCode(); } return; }
     document.getElementById("tab-games").className = tab === "games" ? "on" : "";
     document.getElementById("tab-ch").className = tab === "ch" ? "on" : "";
     var h = main.offsetHeight, html = "", i, list, per, start, rowH;
     if (tab === "games") {
       list = games();
       rowH = 90;
-      per = Math.max(1, Math.floor(h / rowH));
+      per = Math.max(2, Math.floor(h / rowH));
       if (list.length > per) { per = per - 1; }
       if (page * per >= list.length) { page = 0; }
       start = page * per;
       var shown = Math.min(list.length - start, per) + (list.length > per ? 1 : 0);
       rowH = Math.min(150, Math.floor(h / Math.max(shown, 1)));
-      if (!list.length) { html = '<div class="empty">' + (state ? "Σήμερα δεν έχει άλλους αγώνες. Πάτα «Κανάλια» για τα κανάλια." : (failed ? "Ο υπολογιστής δεν απαντά. Έλεγξε ότι είναι ανοιχτός." : "Φορτώνει…")) + "</div>"; }
+      if (!list.length) { html = '<div class="empty">' + (state ? "Σήμερα δεν έχει άλλους αγώνες. Πάτα «Κανάλια» για τα κανάλια." : (failed ? (relay ? "Δεν φορτώνει το πρόγραμμα. Έλεγξε το Wi-Fi." : "Ο υπολογιστής δεν απαντά. Έλεγξε ότι είναι ανοιχτός.") : "Φορτώνει…")) + "</div>"; }
       for (i = start; i < Math.min(list.length, start + per); i++) {
         html += '<div class="row' + (list[i].live ? " live" : "") + '" style="height:' + rowH + 'px;padding-top:' + Math.max(0, Math.floor((rowH - 80) / 2)) + 'px" data-act="ch:' + list[i].number + '">' +
           '<span class="n">' + list[i].number + '</span><div class="t">' + esc(list[i].title) + '</div><div class="s">' +
@@ -136,7 +171,7 @@ body { font-family: "GFS Neohellenic", Georgia, "Times New Roman", serif; -webki
     if (p[0] === "ch") {
       busy = true;
       show("Αλλάζει στο", p[1], 6000);
-      xhr("POST", "/api/ch/" + p[1], function (r) {
+      post("ch", p[1], function (r) {
         if (r && r.ok) { show("Τώρα στο", p[1], 2500); }
         else { show("Δεν έγινε η αλλαγή. Πάτα ξανά σε λίγο.", "", 3500); }
       });
@@ -144,7 +179,7 @@ body { font-family: "GFS Neohellenic", Georgia, "Times New Roman", serif; -webki
     }
     if (p[0] === "key") {
       busy = true;
-      xhr("POST", "/api/key/" + p[1], function (r) {
+      post("key", p[1], function (r) {
         var names = { vol_up: "Φωνή +", vol_down: "Φωνή −", mute: "Σίγαση" };
         if (r && r.ok) { show(names[p[1]] || "", "", 900); } else { show("Δεν έγινε. Πάτα ξανά σε λίγο.", "", 2500); }
       });
@@ -175,15 +210,40 @@ body { font-family: "GFS Neohellenic", Georgia, "Times New Roman", serif; -webki
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); }, false);
 
   var first = true;
+  function got(r) {
+    failed = !r;
+    if (r) { state = r; if (first) { first = false; if (!games().length) { tab = "ch"; } } }
+    render();
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function askCode() {
+    main.innerHTML = '<div class="empty">Γράψε τον κωδικό του υπολογιστή (αρχίζει με agones-):<br><br>' +
+      '<input id="code" style="font-size:30px;width:90%" autocapitalize="off" autocorrect="off"><br><br>' +
+      '<button id="save" style="font-size:34px;padding:12px 40px">Αποθήκευση</button></div>';
+    document.getElementById("save").onclick = function () {
+      var v = document.getElementById("code").value.replace(/\s+/g, "");
+      if (v.length < 10) { return; }
+      topic = v;
+      try { localStorage.setItem("asus-topic", topic); } catch (e) {}
+      load();
+    };
+  }
   function load() {
-    xhr("GET", "/api/state", function (r) {
-      failed = !r;
-      if (r) { state = r; if (first) { first = false; if (!games().length) { tab = "ch"; } } }
-      render();
+    if (!relay) { xhr("GET", "/api/state", got); return; }
+    if (!topic) { render(); return; }
+    var t = "?t=" + new Date().getTime();
+    xhr("GET", "today.json" + t, function (data) {
+      xhr("GET", "remote.json" + t, function (cfg) {
+        if (!data || !cfg) { got(null); return; }
+        var d = new Date(), key = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        var day = (data.days && data.days[key]) || data;
+        got({ today: { date: key, games: day.games || [], plan: day.plan || [] }, favourites: cfg.favourites || [] });
+      });
     });
   }
   load();
   setInterval(load, 60000);
+  window.onresize = function () { if (state) { render(); } };
   setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
 })();
 </script>

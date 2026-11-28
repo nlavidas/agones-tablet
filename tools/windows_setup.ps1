@@ -11,7 +11,7 @@ if ($isAdmin) {
 } else {
     Write-Host 'Εγκατάσταση χωρίς δικαιώματα διαχειριστή.' -ForegroundColor Yellow
     Write-Host 'Δουλεύουν οι αυτόματες αλλαγές καναλιού και οι επιλογές από το κινητό.' -ForegroundColor Yellow
-    Write-Host 'Το τηλεκοντρόλ του Asus θέλει μία εκτέλεση με διαχειριστή.' -ForegroundColor Yellow
+    Write-Host 'Το Asus θα ανοίγει το τηλεκοντρόλ από το GitHub, στον Firefox.' -ForegroundColor Yellow
 }
 
 $base = Join-Path $env:SystemDrive 'Tilekontrol'
@@ -90,21 +90,33 @@ if ($isAdmin) {
 }
 
 Step '3/6  Μάθηση πλήκτρων τηλεκοντρόλ'
-for ($i = 0; $i -lt 3; $i++) {
-    RunPy remote.py check | Out-Null
-    if ($LASTEXITCODE -eq 0) { break }
-    RunPy remote.py learn
+$keysOk = $false
+RunPy remote.py found
+if ($LASTEXITCODE -eq 0) {
+    for ($i = 0; $i -lt 3; $i++) {
+        RunPy remote.py check | Out-Null
+        if ($LASTEXITCODE -eq 0) { break }
+        RunPy remote.py learn
+    }
+    RunPy remote.py check
+    $keysOk = ($LASTEXITCODE -eq 0)
+    if (-not $keysOk) { Write-Host 'Δεν μάθαμε όλα τα πλήκτρα. Η εγκατάσταση συνεχίζει. Ξανά διπλό κλικ στο Tilekontrol-Setup ζητά μόνο όσα λείπουν.' -ForegroundColor Yellow }
+} else {
+    Write-Host 'Δεν βρέθηκε το BroadLink. Η εγκατάσταση συνεχίζει χωρίς αυτό.' -ForegroundColor Yellow
+    Write-Host 'Μόλις φτιαχτεί το BroadLink, ξανά διπλό κλικ στο Tilekontrol-Setup: ζητά μόνο τα πλήκτρα.' -ForegroundColor Yellow
 }
-RunPy remote.py check
-if ($LASTEXITCODE -ne 0) { Write-Host 'Δεν μάθαμε όλα τα πλήκτρα. Ξανατρέξε την εγκατάσταση.' -ForegroundColor Red; return }
 
 Step '4/6  Δοκιμή'
-while ($true) {
-    RunPy remote.py test 301
-    do { $a = (Read-Host 'Ο αποκωδικοποιητής πήγε στο 301; Γράψε Ν για ναι ή Ο για όχι, και πάτα Enter').Trim() } until ($a -match '^[NnΝνOoΟο]')
-    if ($a -match '^[NnΝν]') { break }
-    Write-Host 'Ξαναμαθαίνουμε όλα τα πλήκτρα από την αρχή.' -ForegroundColor Yellow
-    RunPy remote.py learn all
+if ($keysOk) {
+    while ($true) {
+        RunPy remote.py test 301
+        do { $a = (Read-Host 'Ο αποκωδικοποιητής πήγε στο 301; Γράψε Ν για ναι ή Ο για όχι, και πάτα Enter').Trim() } until ($a -match '^[NnΝνOoΟο]')
+        if ($a -match '^[NnΝν]') { break }
+        Write-Host 'Ξαναμαθαίνουμε όλα τα πλήκτρα από την αρχή.' -ForegroundColor Yellow
+        RunPy remote.py learn all
+    }
+} else {
+    Write-Host 'Η δοκιμή γίνεται μόλις μάθουμε τα πλήκτρα.' -ForegroundColor Yellow
 }
 
 Step '5/6  Κρυφή αυτόματη εκκίνηση'
@@ -157,9 +169,9 @@ if ($ok -and $isAdmin) { Write-Host 'Το τηλεκοντρόλ τρέχει κ
 elseif ($ok) { Write-Host 'Το τηλεκοντρόλ τρέχει κρυφά και ξεκινά μόνο του μόλις συνδεθεί αυτός ο χρήστης στα Windows.' -ForegroundColor Green }
 else { Write-Host "Το τηλεκοντρόλ δεν απαντά. Δες το αρχείο remote.log στον φάκελο $dir" -ForegroundColor Red }
 $ip = (RunPy -c "import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.connect(('8.8.8.8',80));print(s.getsockname()[0])").Trim()
-$asus = if ($isAdmin) { "http://$($ip):8080/" } else { 'όχι ακόμη, θέλει μία εκτέλεση με διαχειριστή' }
+$asus = if ($isAdmin) { "http://$($ip):8080/" } else { "στον Firefox: nlavidas.github.io/agones-tablet/asus.html  κωδικός: $secret" }
 Write-Host ''
-Write-Host "  Τηλεκοντρόλ (Asus):       $asus" -ForegroundColor $(if ($isAdmin) { 'Green' } else { 'Yellow' })
+Write-Host "  Τηλεκοντρόλ (Asus):       $asus" -ForegroundColor Green
 Write-Host "  Πίνακας αγώνων (Acer):    nlavidas.github.io/agones-tablet" -ForegroundColor Green
 if ($isAdmin) { Write-Host "  ή, αν δεν ανοίγει:        http://$($ip):8080/agones" -ForegroundColor Green }
 Write-Host ''
@@ -173,4 +185,8 @@ try {
 } catch { }
 $lines = @("Επιλογές ΝΑΙ/ΟΧΙ από το κινητό: $controlUrl", "Τηλεκοντρόλ (Asus): $asus", 'Πίνακας αγώνων (Acer): nlavidas.github.io/agones-tablet')
 if ($isAdmin) { $lines += "Πίνακας αγώνων, αν δεν ανοίγει: http://$($ip):8080/agones" }
+if (-not $keysOk) { $lines += 'BroadLink: δεν έχουν μάθει ακόμη τα πλήκτρα. Ξανά διπλό κλικ στο Tilekontrol-Setup μόλις φτιαχτεί.' }
 Set-Content -Path (Join-Path $base 'DIEYTHYNSEIS.txt') -Encoding UTF8 -Value $lines
+Write-Host ''
+if ($keysOk) { Write-Host '  ΕΤΟΙΜΟ.' -ForegroundColor Green }
+else { Write-Host '  ΕΤΟΙΜΟ, εκτός από το BroadLink: μόλις φτιαχτεί, ξανά διπλό κλικ στο Tilekontrol-Setup.' -ForegroundColor Yellow }
