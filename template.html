@@ -81,5 +81,6 @@ p.foot { font-size: 16px; color: #777777; margin-top: 10px; }
   }
 })();
 </script>
+<script>if (/[?&]chromebook/.test(location.search)) { document.documentElement.style.zoom = "1.4"; var keepAwake = function () { if (navigator.wakeLock && document.visibilityState === "visible") { navigator.wakeLock.request("screen").catch(function () {}); } }; keepAwake(); document.addEventListener("visibilitychange", keepAwake); }</script>
 </body>
 </html>
