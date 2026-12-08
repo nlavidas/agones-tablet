@@ -11,7 +11,8 @@
 <style>
 html, body { margin: 0; padding: 0; background: #ffffff; color: #1a1a1a; height: 100%; overflow: hidden;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: rgba(0,0,0,0); touch-action: none; }
-body { font-family: "GFS Neohellenic", Georgia, "Times New Roman", serif; font-size: 40px; padding: 0.15em 0.35em; box-sizing: border-box; }
+body { font-family: "GFS Neohellenic", Georgia, "Times New Roman", serif; font-size: 16px; }
+#wrap { padding: 0.15em 0.35em; overflow: hidden; }
 h1 { font-size: 0.9em; font-weight: 700; color: #0E8388; margin: 0; padding-bottom: 0.1em; border-bottom: 0.06em solid #0E8388; }
 p.plan { font-size: 0.45em; margin: 0.2em 0; color: #333333; }
 p.plan b { color: #0E8388; }
@@ -37,8 +38,10 @@ video.awake { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity
 </style>
 </head>
 <body>
+<div id="wrap">
 {{DAYS}}
 <p class="empty" id="stale" style="display:none">Το πρόγραμμα δεν έχει ενημερωθεί. Η σελίδα θα ενημερωθεί μόνη της.</p>
+</div>
 <p class="foot">{{FOOTER}}</p>
 <video class="awake" id="awake" autoplay muted loop playsinline webkit-playsinline src="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMvbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAll0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHRbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABfG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAATxzdGJsAAAAvHN0c2QAAAAAAAAAAQAAAKxhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAAMmF2Y0MBZAAK/+EAF2dkAAqs2V7ARAAAAwAEAAADAAg8SJZYAQAEaO+8sP34+AAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAALdAAAC3QAAAAYc3R0cwAAAAAAAAABAAAAAgAAQAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAAAgAAAAEAAAAcc3RzegAAAAAAAAAAAAAAAgAAAtEAAAAMAAAAFHN0Y28AAAAAAAAAAQAAA18AAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjYwLjE2LjEwMAAAAAhmcmVlAAAC5W1kYXQAAAK3BgX//7PcRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMTA4IDMxZTE5ZjkgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIzIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MSByZWY9MSBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgzOjB4MyBtZT1oZXggc3VibWU9MiBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0wIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MCA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0wIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgc3RpdGNoYWJsZT0xIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTEga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD0xMCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAASZYiEABn/7H/CVX/RApEFWT/xAAAACEGaIRiDH/7w"></video>
 <script>
@@ -74,10 +77,13 @@ video.awake { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity
 <script>
 (function () {
   /* One screen: make the text as large as possible while everything still fits. */
-  var body = document.body, root = document.documentElement;
-  function fits() { return body.scrollHeight <= window.innerHeight + 1 && body.scrollWidth <= window.innerWidth + 1; }
+  var body = document.body, root = document.documentElement, wrap = document.getElementById("wrap");
+  function viewH() { var a = window.innerHeight || 0, b = root.clientHeight || 0; return (a && b) ? Math.min(a, b) : (a || b || 600); }
+  function fits() {
+    return wrap.offsetHeight <= viewH() - 4 && wrap.scrollWidth <= wrap.clientWidth + 1;
+  }
   function fit() {
-    var lo = 10, hi = Math.max(40, Math.floor(window.innerHeight / 3)), mid;
+    var lo = 8, hi = Math.max(24, Math.floor(viewH() / 4)), mid;
     while (hi - lo > 1) {
       mid = Math.floor((lo + hi) / 2);
       body.style.fontSize = mid + "px";
