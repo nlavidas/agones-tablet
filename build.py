@@ -227,13 +227,23 @@ def esc(s):
     return html.escape(s or "", quote=True)
 
 
+def h12(t):
+    """Greek 12-hour time: 18:00 -> ("6:00", "απόγευμα"), 22:00 -> ("10:00", "βράδυ")."""
+    h = t.hour % 12 or 12
+    word = ("νύχτα" if t.hour < 5 else "πρωί" if t.hour < 12 else "μεσημέρι" if t.hour < 15
+            else "απόγευμα" if t.hour < 20 else "βράδυ")
+    return f"{h}:{t.minute:02d}", word
+
+
 def render_day(games, steps, day):
     date_label = f"{DAYS[day.weekday()]} {day.day} {MONTHS_GEN[day.month - 1]}"
     planned = {id(s["game"]): s["at"] for s in steps}
     body = [f'<div class="day" data-date="{day.isoformat()}">', f"<h1>{esc(date_label)}</h1>"]
     if steps:
         parts = [f'{s["at"]:%H:%M} <b>{s["game"]["channels"][0]["number"]}</b>' for s in steps]
-        body.append('<p class="plan">Αυτόματες αλλαγές: ' + " · ".join(parts) + "</p>")
+        body.append('<p class="plan" style="display:none">Αυτόματες αλλαγές: ' + " · ".join(parts) + "</p>")
+        shown = [f'{" ".join(h12(s["at"]))} <b>{s["game"]["channels"][0]["number"]}</b>' for s in steps]
+        body.append('<p class="plan">Αλλαγές καναλιού: ' + " · ".join(shown) + "</p>")
     if not games:
         body.append('<p class="empty">Σήμερα δεν υπάρχει αγώνας από τη λίστα στα κανάλια Magenta.</p>')
     else:
@@ -250,11 +260,11 @@ def render_day(games, steps, day):
             at = planned.get(id(g))
             note = ""
             if at is not None and at > g["start"]:
-                note = f'<span class="switch">αλλαγή {at:%H:%M}</span>'
+                note = f'<span class="switch">αλλαγή {" ".join(h12(at))}</span>'
             meta = " · ".join(x for x in ("Μπάσκετ" if g["sport"] == "Μπάσκετ" else "", g["competition"]) if x)
             body.append(
                 f'<tr class="{cls}" data-t="{g["start"]:%H:%M}" data-e="{g["end"]:%H:%M}">'
-                f'<td class="time">{g["start"]:%H:%M}</td>'
+                f'<td class="time">{h12(g["start"])[0]}<span class="ampm">{h12(g["start"])[1]}</span></td>'
                 f'<td class="ch">{" ".join(nums)}</td>'
                 f'<td class="what"><span class="match">{esc(g["match"])}</span> '
                 f'<span class="meta">{esc(meta)}</span> {note}</td></tr>')
