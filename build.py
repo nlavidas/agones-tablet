@@ -228,11 +228,9 @@ def esc(s):
 
 
 def h12(t):
-    """Greek 12-hour time: 18:00 -> ("6:00", "απόγευμα"), 22:00 -> ("10:00", "βράδυ")."""
+    """12-hour time with πμ/μμ: 18:00 -> ("6:00", "μμ"), 09:30 -> ("9:30", "πμ")."""
     h = t.hour % 12 or 12
-    word = ("νύχτα" if t.hour < 5 else "πρωί" if t.hour < 12 else "μεσημέρι" if t.hour < 15
-            else "απόγευμα" if t.hour < 20 else "βράδυ")
-    return f"{h}:{t.minute:02d}", word
+    return f"{h}:{t.minute:02d}", ("πμ" if t.hour < 12 else "μμ")
 
 
 def render_day(games, steps, day):
