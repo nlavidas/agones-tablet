@@ -163,11 +163,14 @@ def rank(g):
 
 
 def plan(games):
-    """Switch only after the current game ends; then go to the best game still on,
-    waiting for a better one that starts soon, and filling a gap only with a game
-    that ends before the better one starts."""
+    """Switch after the current game ends, to the best game still on.
+    If a better game starts soon, wait for it; a gap before it is filled with a game
+    that ends before it starts. Between games (not at the start of the day), if no such
+    game exists, the gap is filled with the best game already on, and the TV switches
+    away from it the moment the better game starts (e.g. 19:00 AEK until 19:30 PAOK - PAO)."""
     wait = dt.timedelta(minutes=CONFIG["start_wait_minutes"])
     overrun = dt.timedelta(minutes=CONFIG["filler_overrun_minutes"])
+    min_fill = dt.timedelta(minutes=CONFIG.get("min_fill_minutes", 15))
     pending = [g for g in games if g["channels"][0]["number"] is not None]
     steps = []
     t = min((g["start"] for g in pending), default=None)
@@ -176,16 +179,23 @@ def plan(games):
         if not live:
             break
         best = min(live, key=rank)
+        cut = False
         if best["start"] <= t + wait:
             pick = best
         else:
             fill = [g for g in live if g is not best and g["start"] < best["start"]
                     and g["end"] <= best["start"] + overrun]
-            pick = min(fill, key=rank) if fill else best
+            if fill:
+                pick = min(fill, key=rank)
+            else:
+                part = [g for g in live if g is not best and steps
+                        and best["start"] - max(t, g["start"]) >= min_fill]
+                pick = min(part, key=rank) if part else best
+                cut = pick is not best
         at = max(t, pick["start"])
         steps.append({"at": at, "game": pick})
         pending = [g for g in live if g is not pick]
-        t = pick["end"]
+        t = best["start"] if cut else pick["end"]
     return steps
 
 

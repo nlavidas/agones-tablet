@@ -5,7 +5,7 @@
     "football": 115,
     "basketball": 120
   },
-  "start_wait_minutes": 30,
+  "start_wait_minutes": 15,
   "filler_overrun_minutes": 10,
   "channels": [
     {
@@ -280,5 +280,6 @@
     "ΗΡΑΚΛΗΣ",
     "ΠΑΝΙΩΝΙΟΣ",
     "ΙΩΝΙΚΟΣ"
-  ]
+  ],
+  "min_fill_minutes": 15
 }
