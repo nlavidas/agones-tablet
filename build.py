@@ -26,6 +26,7 @@ MONTHS_GEN = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου"
 LABELS = {c["id"]: c["label"] for c in CONFIG["categories"]}
 CHANNELS = [dict(c, rx=re.compile(c["pattern"], re.I)) for c in CONFIG["channels"]]
 OTHER = [dict(c, rx=re.compile(c["pattern"], re.I)) for c in CONFIG.get("other_channels", [])]
+INTERNET = re.compile(CONFIG.get("internet_channels", r"^(?:ΣΠΟΡ|SPORT)\s*FM"), re.I)
 
 
 def norm(text):
@@ -129,8 +130,16 @@ def events_for(feed, day):
                 info = channel_info(n, OTHER)
                 if info and all(x["name"] != info["name"] for x in chans):
                     chans.append(info)
+        internet = False
         if not chans:
-            continue
+            # Internet-only games (ΣΠΟΡ FM TV): listed, never switched to, and only when
+            # the game is on no TV channel at all.
+            real = [n.strip() for n in names if n and n.strip()]
+            if real and all(INTERNET.search(n) for n in real):
+                chans = [{"number": None, "name": "Internet"}]
+                internet = True
+            else:
+                continue
         ts = ev.get("timestamp")
         if ts:
             start = dt.datetime.fromtimestamp(int(ts), TZ)
@@ -146,8 +155,13 @@ def events_for(feed, day):
             "start": start, "end": end, "priority": cat, "category": LABELS[cat],
             "match": match, "competition": (ev.get("league") or {}).get("name", "").strip(),
             "sport": "Μπάσκετ" if sport == "basketball" else "Ποδόσφαιρο",
-            "channels": chans,
+            "channels": chans, "internet": internet,
         })
+    # Hide an internet game when a TV game of the list starts at (almost) the same time.
+    clash = dt.timedelta(minutes=CONFIG.get("internet_clash_minutes", 30))
+    tv = [g for g in games if not g["internet"]]
+    games = [g for g in games if not g["internet"]
+             or not any(abs(o["start"] - g["start"]) <= clash for o in tv)]
     games.sort(key=lambda g: (g["start"], g["priority"]))
     return games
 
@@ -227,7 +241,8 @@ def render_day(games, steps, day):
                 if c["number"] is not None:
                     nums.append(f'<span class="num">{c["number"]}</span>')
                 else:
-                    nums.append(f'<span class="unknown">{esc(c["name"])}</span>')
+                    cls = "net" if g.get("internet") else "unknown"
+                    nums.append(f'<span class="{cls}">{esc(c["name"])}</span>')
             cls = "auto" if id(g) in planned else "other"
             at = planned.get(id(g))
             note = ""
