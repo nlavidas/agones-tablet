@@ -63,7 +63,15 @@ def is_team(team, name):
     return (t == n or t.startswith(n + " ")) and not any(x in t for x in NOT_GREEK)
 
 
+def any_team(teams, names):
+    return any(is_team(t, n) for t in teams for n in names)
+
+
 def category(ev):
+    """Only the chosen selection, in this order:
+    1 Greece national football, 2 Panathinaikos football, 3 Greek football,
+    4 Panathinaikos basketball, 5 English football, 6 Olympiacos Euroleague basketball,
+    7 Spanish football (Real, Barcelona, Atletico only), 8 Greek teams basketball."""
     league = (ev.get("league") or {}).get("name", "").strip()
     sport = norm(ev.get("sport_name"))
     p1 = (ev.get("participant1") or {}).get("name", "")
@@ -79,33 +87,25 @@ def category(ev):
     if football:
         if greece:
             return 1
-        if any(k in league for k in CONFIG["national_football_leagues"]) and not euro_cup:
+        greek_comp = (lg == "super league" or
+                      ("κυπελλο" in lg and not any(k in lg for k in ("ισπαν", "αγγλ", "ιταλ", "γερμαν", "γαλλ", "fa cup", "copa"))))
+        if any(is_team(t, "ΠΑΝΑΘΗΝΑΙΚΟΣ") for t in teams) and (greek_comp or euro_cup):
             return 2
-        if lg == "super league":
+        if greek_comp or (euro_cup and any(is_greek_club(t) for t in teams)):
             return 3
-        if euro_cup:
-            return 4 if any(is_greek_club(t) for t in teams) else 6
-        if "κυπελλο" in lg and not any(k in lg for k in ("ισπαν", "αγγλ", "ιταλ", "γερμαν", "γαλλ", "fa cup", "copa")):
+        english = lg == "premier league" or "fa cup" in lg or "κυπελλο αγγλιασ" in lg
+        if english or (euro_cup and any_team(teams, CONFIG["english_clubs"])):
             return 5
-        if lg == "super league 2":
-            return 11
-        if lg == "premier league":
-            return 12
-        if lg == "la liga" or "copa del rey" in lg or "κυπελλο ισπανιασ" in lg:
-            return 13
+        if any_team(teams, CONFIG["spanish_clubs"]):
+            return 7
         return None
     if basketball:
-        pao = any(is_team(t, "ΠΑΝΑΘΗΝΑΙΚΟΣ") for t in teams)
-        oly = any(is_team(t, "ΟΛΥΜΠΙΑΚΟΣ") for t in teams)
-        if "euroleague" in lg and pao:
-            return 7
-        if pao and lg in ("gbl", "basket league") or (pao and "κυπελλο" in lg):
-            if any(is_team(t, x) for t in teams for x in ("ΟΛΥΜΠΙΑΚΟΣ", "ΠΑΟΚ", "ΑΡΗΣ")):
-                return 8
-        if greece:
-            return 9
-        if "euroleague" in lg and oly:
-            return 10
+        if any(is_team(t, "ΠΑΝΑΘΗΝΑΙΚΟΣ") for t in teams):
+            return 4
+        if "euroleague" in lg and any(is_team(t, "ΟΛΥΜΠΙΑΚΟΣ") for t in teams):
+            return 6
+        if greece or lg in ("gbl", "basket league") or any_team(teams, CONFIG["greek_basketball_clubs"]):
+            return 8
     return None
 
 
