@@ -58,7 +58,6 @@ video.awake { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity
   }
   if (!day) { var st = document.getElementById("stale"); if (st && divs.length) { st.style.display = "block"; } return; }
   day.style.display = "block";
-  if (now < 300) { now = now + 1440; }
   var rows = day.getElementsByTagName("tr"), shown = 0, total = 0;
   for (i = 0; i < rows.length; i++) {
     var t = rows[i].getAttribute("data-t");
