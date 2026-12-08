@@ -223,7 +223,7 @@ def render_day(games, steps, day):
             note = ""
             if at is not None and at > g["start"]:
                 note = f'<span class="switch">αλλαγή {at:%H:%M}</span>'
-            meta = " · ".join(x for x in (g["sport"], g["competition"]) if x)
+            meta = " · ".join(x for x in ("Μπάσκετ" if g["sport"] == "Μπάσκετ" else "", g["competition"]) if x)
             body.append(
                 f'<tr class="{cls}" data-t="{g["start"]:%H:%M}" data-e="{g["end"]:%H:%M}">'
                 f'<td class="time">{g["start"]:%H:%M}</td>'
