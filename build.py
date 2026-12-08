@@ -72,7 +72,8 @@ def category(ev):
     """Only the chosen selection, in this order:
     1 Greece national football, 2 Panathinaikos football, 3 Greek football,
     4 Panathinaikos basketball, 5 English football, 6 Olympiacos Euroleague basketball,
-    7 Spanish football (Real, Barcelona, Atletico only), 8 Greek teams basketball."""
+    7 Spanish football (Real, Barcelona, Atletico only), 8 Super League 2,
+    9 Greek teams basketball."""
     league = (ev.get("league") or {}).get("name", "").strip()
     sport = norm(ev.get("sport_name"))
     p1 = (ev.get("participant1") or {}).get("name", "")
@@ -94,6 +95,8 @@ def category(ev):
             return 2
         if greek_comp or (euro_cup and any(is_greek_club(t) for t in teams)):
             return 3
+        if lg == "super league 2":
+            return 8
         english = lg == "premier league" or "fa cup" in lg or "κυπελλο αγγλιασ" in lg
         if english or (euro_cup and any_team(teams, CONFIG["english_clubs"])):
             return 5
@@ -106,7 +109,7 @@ def category(ev):
         if "euroleague" in lg and any(is_team(t, "ΟΛΥΜΠΙΑΚΟΣ") for t in teams):
             return 6
         if greece or lg in ("gbl", "basket league") or any_team(teams, CONFIG["greek_basketball_clubs"]):
-            return 8
+            return 9
     return None
 
 

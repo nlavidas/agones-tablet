@@ -150,6 +150,10 @@
     },
     {
       "id": 8,
+      "label": "Super League 2"
+    },
+    {
+      "id": 9,
       "label": "Ελληνικές ομάδες μπάσκετ"
     }
   ],
@@ -227,7 +231,8 @@
     }
   ],
   "any_channel_categories": [
-    1
+    1,
+    8
   ],
   "days_ahead": 7,
   "english_clubs": [
