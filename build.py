@@ -68,6 +68,16 @@ def any_team(teams, names):
     return any(is_team(t, n) for t in teams for n in names)
 
 
+def fix_mislabel(ev):
+    """The feed sometimes tags a football cup tie as basketball; its own live link tells the truth."""
+    url = (ev.get("live_url") or "").lower()
+    for slug, league in (("europa-league", "Europa League"), ("conference-league", "Conference League"),
+                         ("champions-league", "Champions League")):
+        if url.startswith(f"/football/{slug}/"):
+            return dict(ev, sport_name="Ποδόσφαιρο", league={"name": league})
+    return ev
+
+
 def category(ev):
     """Only the chosen selection, in this order:
     1 Greece national football, 2 Panathinaikos football, 3 Greek football,
@@ -119,6 +129,7 @@ def events_for(feed, day):
     block = feed.get("dates", {}).get(key) or feed.get("dates", {}).get(alt) or {}
     games = []
     for ev in block.get("events", []):
+        ev = fix_mislabel(ev)
         cat = category(ev)
         if cat is None:
             continue
