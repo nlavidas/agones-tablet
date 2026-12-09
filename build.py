@@ -234,6 +234,81 @@ def fetch_feed():
     return r.json()
 
 
+SECOND_URL = "https://www.sport-fm.gr/tv"
+SECOND_ROW = re.compile(r'class="tv_logos"[^>]*>(?P<channel>[^<]*)</div>.*?<h3[^>]*>(?P<title>.*?)</h3>'
+                        r'\s*<p[^>]*>(?P<league>.*?)</p>.*?<time>(?P<time>\d{1,2}:\d{2})</time>', re.S)
+
+
+def second_events():
+    """Each day's list from the second site (sport-fm.gr), in the shape of the main feed:
+    {"dd/mm": [events]}."""
+    import requests
+    r = requests.get(SECOND_URL, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+    r.raise_for_status()
+    r.encoding = "utf-8"
+    days = {}
+    parts = re.split(r'<h2 class="section-heading">([^<]*)</h2>', r.text)
+    for heading, body in zip(parts[1::2], parts[2::2]):
+        date = re.search(r"\d{2}/\d{2}", heading)
+        if date:
+            days[date.group()] = second_rows(body)
+    return days
+
+
+def second_rows(text):
+    out = []
+    for m in SECOND_ROW.finditer(text):
+        title, league, channel = (re.sub(r"\s+", " ", html.unescape(m[k])).strip(" |\n\t")
+                                  for k in ("title", "league", "channel"))
+        teams = [t.strip() for t in title.split(" - ")]
+        if len(teams) != 2:
+            continue
+        lg = norm(league)
+        if any(k in lg for k in ("euroleague", "eurocup", "basket", "gbl", "nba", "μπασκ", "fiba")):
+            sport = "Μπάσκετ"
+        elif any(k in lg for k in ("league", "κυπελλο", "serie a", "la liga", "bundesliga", "ligue 1",
+                                   "premier", "μουντιαλ", "euro 20")):
+            sport = "Ποδόσφαιρο"
+        else:
+            continue
+        out.append({"sport_name": sport, "plainTime": m["time"], "league": {"name": league},
+                    "participant1": {"name": teams[0]}, "participant2": {"name": teams[1]},
+                    "channel1": {"name": channel}, "channel2": {"name": ""}})
+    return out
+
+
+def add_second_source(feed, day, extra):
+    """Check the main feed against the second site and add the games the main one lacks."""
+    key = f"{day.day:02d}/{day.month:02d}"
+    block = feed.setdefault("dates", {}).setdefault(key, {"events": []})
+    events = [fix_mislabel(e) for e in block.setdefault("events", [])]
+
+    def minutes(e):
+        h, m = map(int, e["plainTime"].split(":"))
+        return h * 60 + m
+
+    def numbers(e):
+        found = (channel_info((e.get(c) or {}).get("name")) for c in ("channel1", "channel2"))
+        return {f["number"] for f in found if f and f["number"] is not None}
+
+    def teams(e):
+        return {norm((e.get(p) or {}).get("name")) for p in ("participant1", "participant2")} - {""}
+
+    added = 0
+    for x in extra:
+        same = [e for e in events if e.get("plainTime") and abs(minutes(e) - minutes(x)) <= 30
+                and (teams(e) & teams(x) or numbers(e) & numbers(x))]
+        if same:
+            if numbers(x) and not any(numbers(e) & numbers(x) for e in same):
+                print(f"check: channel differs for {sorted(teams(x))}: second site {sorted(numbers(x))}")
+        elif category(x) is not None:
+            block["events"].append(x)
+            added += 1
+            print(f'check: only on second site, added: {x["plainTime"]} {sorted(teams(x))}')
+    print(f"check {key}: second site {len(extra)} games read, {added} added")
+    return len(extra)
+
+
 def esc(s):
     return html.escape(s or "", quote=True)
 
@@ -289,7 +364,7 @@ def render(days_html, updated, ok):
                      'Η σελίδα θα ενημερωθεί μόνη της.</p>']
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
     return (tpl.replace("{{DAYS}}", "\n".join(days_html))
-               .replace("{{FOOTER}}", f"Ενημέρωση {updated} · Πηγή: gazzetta.gr"))
+               .replace("{{FOOTER}}", f"Ενημέρωση {updated} · Πηγές: gazzetta.gr, sport-fm.gr"))
 
 
 def day_json(games, steps):
@@ -318,6 +393,16 @@ def main():
     except Exception as e:
         print(f"feed: {e.__class__.__name__}: {e}")
         feed, ok = {}, False
+    if ok and not args.feed_file:
+        try:
+            second = second_events()
+            for i in range(CONFIG.get("days_ahead", 7)):
+                d = day + dt.timedelta(days=i)
+                key = f"{d.day:02d}/{d.month:02d}"
+                if second.get(key):
+                    add_second_source(feed, d, second[key])
+        except Exception as e:
+            print(f"check: second site failed: {e.__class__.__name__}: {e}")
     days, days_html = {}, []
     for i in range(CONFIG.get("days_ahead", 7)):
         d = day + dt.timedelta(days=i)
