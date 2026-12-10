@@ -1,0 +1,13 @@
+plugins { id "com.android.application" version "8.5.2" }
+
+android {
+    namespace "io.github.nlavidas.roloi"
+    compileSdk 34
+    defaultConfig {
+        applicationId "io.github.nlavidas.roloi"
+        minSdk 21
+        targetSdk 33
+        versionCode 1
+        versionName "1.0"
+    }
+}

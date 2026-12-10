@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden; }
+  body { display: table; width: 100%; font-family: sans-serif; text-align: center; }
+  #box { display: table-cell; vertical-align: middle; }
+  #time { font-size: 30vw; line-height: 1; font-weight: 700; }
+  #date { font-size: 6vw; margin-top: 2vh; }
+</style>
+</head>
+<body>
+<div id="box"><div id="time">--:--</div><div id="date"></div></div>
+<script>
+  var days = ["Κυριακή", "Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο"];
+  var months = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου",
+                "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"];
+  function tick() {
+    var d = new Date();
+    document.getElementById("time").textContent =
+      ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    document.getElementById("date").textContent =
+      days[d.getDay()] + " " + d.getDate() + " " + months[d.getMonth()];
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
