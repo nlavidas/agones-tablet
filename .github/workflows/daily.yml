@@ -33,7 +33,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python build.py --out site
-      - run: cp tools/Tilekontrol-Setup.cmd tools/odigies.html control.html clock.html site/ && cp remote/remote.html site/asus.html && cp remote/remote.json site/remote.json
+      - run: cp tools/Tilekontrol-Setup.cmd tools/odigies.html control.html clock.html roloi.html site/ && curl -fsSL -o site/roloi.apk https://github.com/nlavidas/agones-tablet/releases/download/roloi/roloi.apk && cp remote/remote.html site/asus.html && cp remote/remote.json site/remote.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
