@@ -24,10 +24,10 @@ jobs:
           gradle-version: "8.11.1"
       - run: gradle --no-daemon assembleDebug
         working-directory: roloi-app
-      - run: cp roloi-app/app/build/outputs/apk/debug/app-debug.apk roloi.apk
+      - run: cp roloi-app/app/build/outputs/apk/debug/app-debug.apk roloi2.apk
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view roloi >/dev/null 2>&1 || gh release create roloi --title "Ρολόι" --notes "Ρολόι που δεν σκοτεινιάζει"
-          gh release upload roloi roloi.apk --clobber
+          gh release upload roloi roloi2.apk --clobber
           gh workflow run daily.yml

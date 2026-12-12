@@ -5,10 +5,25 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.net.http.SslError;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
-/** Full-screen clock that keeps the screen on at full brightness while it is open. */
+/** Full-screen clock that keeps the screen on at full brightness while it is open.
+ *  It shows the page published on GitHub Pages, and the copy inside the app when the page cannot be loaded. */
 public class MainActivity extends Activity {
+    private static final String ONLINE = "https://nlavidas.github.io/agones-tablet/roloi-clock.html";
+    private static final String OFFLINE = "file:///android_asset/clock.html";
+    private boolean fellBack = false;
+
+    private void fallBack(WebView view) {
+        if (!fellBack) {
+            fellBack = true;
+            view.loadUrl(OFFLINE);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -20,7 +35,19 @@ public class MainActivity extends Activity {
         WebView view = new WebView(this);
         view.setBackgroundColor(0xFF000000);
         view.getSettings().setJavaScriptEnabled(true);
-        view.loadUrl("file:///android_asset/clock.html");
+        view.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedError(WebView v, int code, String desc, String url) {
+                if (ONLINE.equals(url)) fallBack(v);
+            }
+
+            @Override
+            public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
+                h.cancel();
+                fallBack(v);
+            }
+        });
+        view.loadUrl(ONLINE);
         setContentView(view);
     }
 
