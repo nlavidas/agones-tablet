@@ -123,6 +123,15 @@ def category(ev):
     return None
 
 
+def one_off(ev, key):
+    """A match Nikos asked for on one named day only (config "one_off"); never a standing choice."""
+    teams = [norm((ev.get(p) or {}).get("name", "")) for p in ("participant1", "participant2")]
+    for item in CONFIG.get("one_off", []):
+        if item["day"] == key and any(norm(item["team"]) in t for t in teams):
+            return item["category"]
+    return None
+
+
 def events_for(feed, day):
     key = f"{day.day:02d}/{day.month:02d}"
     alt = f"{day.day}/{day.month}"
@@ -130,7 +139,7 @@ def events_for(feed, day):
     games = []
     for ev in block.get("events", []):
         ev = fix_mislabel(ev)
-        cat = category(ev)
+        cat = category(ev) or one_off(ev, key)
         if cat is None:
             continue
         names = [(c or {}).get("name") for c in (ev.get("channel1"), ev.get("channel2"))]

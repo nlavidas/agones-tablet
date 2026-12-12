@@ -155,6 +155,10 @@
     {
       "id": 9,
       "label": "Ελληνικές ομάδες μπάσκετ"
+    },
+    {
+      "id": 10,
+      "label": "Επιλογή της ημέρας"
     }
   ],
   "club_order": [
@@ -288,5 +292,12 @@
   ],
   "min_fill_minutes": 15,
   "internet_channels": "^(?:ΣΠΟΡ|SPORT)\\s*FM",
-  "internet_clash_minutes": 30
+  "internet_clash_minutes": 30,
+  "one_off": [
+    {
+      "day": "12/12",
+      "team": "ΣΠΟΡΤΙΝΓΚ",
+      "category": 10
+    }
+  ]
 }
