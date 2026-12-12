@@ -99,13 +99,13 @@ def category(ev):
     if football:
         if greece:
             return 1
-        greek_comp = (lg == "super league" or
+        greek_comp = (lg in ("super league", "stoiximan super league") or
                       ("κυπελλο" in lg and not any(k in lg for k in ("ισπαν", "αγγλ", "ιταλ", "γερμαν", "γαλλ", "fa cup", "copa"))))
         if any(is_team(t, "ΠΑΝΑΘΗΝΑΙΚΟΣ") for t in teams) and (greek_comp or euro_cup):
             return 2
         if greek_comp or (euro_cup and any(is_greek_club(t) for t in teams)):
             return 3
-        if lg == "super league 2":
+        if lg in ("super league 2", "superbet league 2"):
             return 8
         english = lg == "premier league" or "fa cup" in lg or "κυπελλο αγγλιασ" in lg
         if english or (euro_cup and any_team(teams, CONFIG["english_clubs"])):
