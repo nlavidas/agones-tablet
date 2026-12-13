@@ -120,6 +120,7 @@ def category(ev):
             return 6
         if greece or lg in ("gbl", "basket league") or any_team(teams, CONFIG["greek_basketball_clubs"]):
             return 9
+        return None
     return None
 
 
@@ -130,6 +131,11 @@ def one_off(ev, key):
         if item["day"] == key and any(norm(item["team"]) in t for t in teams):
             return item["category"]
     return None
+
+
+def comp_greek(name):
+    """Competition name in Greek where the feed gives an English one (config competition_greek)."""
+    return CONFIG.get("competition_greek", {}).get(name, name)
 
 
 def events_for(feed, day):
@@ -169,15 +175,17 @@ def events_for(feed, day):
         else:
             hh, mm = map(int, ev["plainTime"].split(":"))
             start = dt.datetime.combine(day, dt.time(hh, mm), TZ)
-        sport = "basketball" if norm(ev.get("sport_name")).startswith("μπασκ") else "football"
-        end = start + dt.timedelta(minutes=CONFIG["minutes"][sport])
+        sport_raw = (ev.get("sport_name") or "").strip()
+        sport = "basketball" if norm(sport_raw).startswith("μπασκ") else (
+            "football" if (not sport_raw or norm(sport_raw).startswith("ποδοσφ")) else "other")
+        end = start + dt.timedelta(minutes=CONFIG["minutes"].get(sport, 120))
         p1 = (ev.get("participant1") or {}).get("name", "").strip()
         p2 = (ev.get("participant2") or {}).get("name", "").strip()
         match = f"{p1} - {p2}" if p1 and p2 else (ev.get("event_text") or p1 or p2).strip()
         games.append({
             "start": start, "end": end, "priority": cat, "category": LABELS[cat],
-            "match": match, "competition": (ev.get("league") or {}).get("name", "").strip(),
-            "sport": "Μπάσκετ" if sport == "basketball" else "Ποδόσφαιρο",
+            "match": match, "competition": comp_greek((ev.get("league") or {}).get("name", "").strip()),
+            "sport": "Μπάσκετ" if sport == "basketball" else ("Ποδόσφαιρο" if sport == "football" else sport_raw),
             "channels": chans, "internet": internet,
         })
     # Hide an internet game when a TV game of the list starts at (almost) the same time.
