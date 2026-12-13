@@ -77,6 +77,55 @@ video.awake { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity
 </script>
 <script>
 (function () {
+  /* Choices made on the phone (control.html): ΝΑΙ rows stand out, ΟΧΙ rows on the plan disappear. Only where the saved code is on this device. */
+  var topic = "";
+  try { topic = localStorage.getItem("agones-topic") || localStorage.getItem("asus-topic") || ""; } catch (e) {}
+  if (!topic) { return; }
+  var ovr = {};
+  function apply(c) {
+    if (c.reset) { delete ovr[c.date]; } else if (c.date && c.key) { (ovr[c.date] = ovr[c.date] || {})[c.key] = c.on; }
+  }
+  function paint() {
+    var tbls = document.getElementsByTagName("tr"), i;
+    for (i = 0; i < tbls.length; i++) {
+      var tr = tbls[i], t = tr.getAttribute("data-t");
+      if (!t || !tr.parentNode) { continue; }
+      var n = tr; while (n && !(n.className === "day")) { n = n.parentNode; }
+      if (!n) { continue; }
+      var m = tr.getElementsByTagName("span"), name = "", j;
+      for (j = 0; j < m.length; j++) { if (m[j].className === "match") { name = m[j].textContent || m[j].innerText; } }
+      var o = ovr[n.getAttribute("data-date")], k = t + "|" + name;
+      var base = tr.className.replace(/ ?(auto|other|off)\b/g, "").replace(/^ +| +$/g, "");
+      var planned = / ?auto/.test(tr.className) && !/ off/.test(tr.className);
+      var was = tr.getAttribute("data-was");
+      if (was === null) { was = / ?auto/.test(tr.className) ? "auto" : "other"; tr.setAttribute("data-was", was); }
+      var on = (o && Object.prototype.hasOwnProperty.call(o, k)) ? o[k] : (was === "auto");
+      tr.className = (base ? base + " " : "") + (on ? "auto" : (was === "auto" ? "off" : "other"));
+    }
+    var st = document.createElement("style");
+    if (!document.getElementById("offcss")) { st.id = "offcss"; st.innerHTML = "tr.off { display: none; }"; document.head.appendChild(st); }
+    try { var ev = document.createEvent("Event"); ev.initEvent("resize", true, true); window.dispatchEvent(ev); } catch (e) {}
+  }
+  function load() {
+    var r = new XMLHttpRequest();
+    r.open("GET", "https://ntfy.sh/" + topic + "/json?poll=1&since=24h", true);
+    r.onreadystatechange = function () {
+      if (r.readyState !== 4 || r.status !== 200) { return; }
+      var lines = r.responseText.split("\n"), i;
+      ovr = {};
+      for (i = 0; i < lines.length; i++) {
+        try { var ev = JSON.parse(lines[i]); if (ev.event === "message") { apply(JSON.parse(ev.message)); } } catch (e) {}
+      }
+      paint();
+    };
+    r.send(null);
+  }
+  load();
+  setInterval(load, 120000);
+})();
+</script>
+<script>
+(function () {
   /* One screen: make the text as large as possible while everything still fits. */
   var body = document.body, root = document.documentElement, wrap = document.getElementById("wrap");
   function viewH() { var a = window.innerHeight || 0, b = root.clientHeight || 0; return (a && b) ? Math.min(a, b) : (a || b || 600); }
