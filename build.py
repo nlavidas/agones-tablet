@@ -427,7 +427,8 @@ def day_json(games, steps):
                 "competition": g["competition"], "sport": g["sport"], "channels": g["channels"]}
     return {"games": [g2j(g) for g in games],
             "plan": [{"at": s["at"].strftime("%H:%M"), "number": s["game"]["channels"][0]["number"],
-                      "match": s["game"]["match"]} for s in steps]}
+                      "match": s["game"]["match"],
+                      "start": s["game"]["start"].strftime("%H:%M")} for s in steps]}
 
 
 def main():
