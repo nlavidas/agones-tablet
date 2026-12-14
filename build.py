@@ -197,6 +197,40 @@ def events_for(feed, day):
     return games
 
 
+def all_for(feed, day):
+    """Every match of the day for the morning message: time, sport, competition, teams, channel.
+    Studio shows of the Gazzetta channel are not matches and stay out."""
+    key = f"{day.day:02d}/{day.month:02d}"
+    alt = f"{day.day}/{day.month}"
+    block = feed.get("dates", {}).get(key) or feed.get("dates", {}).get(alt) or {}
+    out, seen = [], set()
+    for ev in block.get("events", []):
+        ev = fix_mislabel(ev)
+        names = [((ev.get(c) or {}).get("name") or "").strip() for c in ("channel1", "channel2")]
+        names = [n for n in names if n]
+        if not names or all(re.match(r"(?i)^gazzetta", n) for n in names):
+            continue
+        p1 = (ev.get("participant1") or {}).get("name", "").strip()
+        p2 = (ev.get("participant2") or {}).get("name", "").strip()
+        match = f"{p1} - {p2}" if p1 and p2 else (ev.get("event_text") or p1 or p2 or "").strip()
+        if not match:
+            continue
+        chans = []
+        for n in names:
+            info = channel_info(n) or channel_info(n, OTHER)
+            chans.append({"number": info["number"] if info else None, "name": info["name"] if info else n})
+        item = {"at": ev.get("plainTime", ""), "sport": (ev.get("sport_name") or "").strip(),
+                "competition": comp_greek((ev.get("league") or {}).get("name", "").strip()),
+                "match": match, "channels": chans}
+        sig = (item["at"], norm(match))
+        if sig in seen:
+            continue
+        seen.add(sig)
+        out.append(item)
+    out.sort(key=lambda i: i["at"])
+    return out
+
+
 def club_rank(g):
     ranks = [i for i, club in enumerate(CONFIG.get("club_order", []))
              for t in g["match"].split(" - ") if is_team(t, club)]
@@ -322,6 +356,8 @@ def add_second_source(feed, day, extra):
             block["events"].append(x)
             added += 1
             print(f'check: only on second site, added: {x["plainTime"]} {sorted(teams(x))}')
+        else:
+            block["events"].append(x)  # kept for the full list only; events_for skips it
     print(f"check {key}: second site {len(extra)} games read, {added} added")
     return len(extra)
 
@@ -426,6 +462,7 @@ def main():
         g = events_for(feed, d) if ok else []
         st = plan(g)
         days[d.isoformat()] = day_json(g, st)
+        days[d.isoformat()]["all"] = all_for(feed, d) if ok else []
         days_html.append(render_day(g, st, d))
         if i == 0:
             games, steps = g, st
@@ -436,7 +473,7 @@ def main():
     first = days[day.isoformat()]
     (out / "today.json").write_text(json.dumps({
         "date": day.isoformat(), "updated": now.isoformat(timespec="minutes"), "found": ok,
-        "games": first["games"], "plan": first["plan"], "days": days},
+        "games": first["games"], "plan": first["plan"], "all": first["all"], "days": days},
         ensure_ascii=False, indent=1), encoding="utf-8")
     for g in games:
         mark = "*" if any(s["game"] is g for s in steps) else " "
