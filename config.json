@@ -291,7 +291,7 @@
     "ΠΑΝΙΩΝΙΟΣ",
     "ΙΩΝΙΚΟΣ"
   ],
-  "min_fill_minutes": 15,
+  "min_fill_minutes": 25,
   "internet_channels": "^(?:ΣΠΟΡ|SPORT)\\s*FM",
   "internet_clash_minutes": 30,
   "one_off": [

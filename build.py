@@ -398,13 +398,15 @@ def render_day(games, steps, day):
             note = ""
             if at is not None and at > g["start"]:
                 note = f'<span class="switch">αλλαγή {" ".join(h12(at))}</span>'
-            meta = " · ".join(x for x in (g["sport"], g["competition"]) if x)
+            bask = g["sport"] == "Μπάσκετ"
+            label = '<span class="bask">ΜΠΑΣΚΕΤ</span> ' if bask else ""
+            meta = " · ".join(x for x in (("" if bask else g["sport"]), g["competition"]) if x)
             body.append(
                 f'<tr class="{cls}" data-t="{g["start"]:%H:%M}" data-e="{g["end"]:%H:%M}">'
                 f'<td class="time">{h12(g["start"])[0]}<span class="ampm">{h12(g["start"])[1]}</span></td>'
                 f'<td class="ch">{" ".join(nums)}</td>'
                 f'<td class="what"><span class="match">{esc(g["match"])}</span><br>'
-                f'<span class="meta">{esc(meta)}</span> {note}</td></tr>')
+                f'{label}<span class="meta">{esc(meta)}</span> {note}</td></tr>')
         body.append("</table>")
         body.append('<p class="done">Οι σημερινοί αγώνες τελείωσαν.</p>')
     body.append("</div>")
