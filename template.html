@@ -134,7 +134,7 @@ video.awake { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity
   function fits() {
     return wrap.offsetHeight <= viewH() - 4 && wrap.scrollWidth <= wrap.clientWidth + 1;
   }
-  function fit() {
+  function search() {
     var lo = 8, hi = Math.max(24, Math.floor(viewH() / 4)), mid;
     while (hi - lo > 1) {
       mid = Math.floor((lo + hi) / 2);
@@ -142,6 +142,17 @@ video.awake { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity
       if (fits()) { lo = mid; } else { hi = mid; }
     }
     body.style.fontSize = lo + "px";
+    return lo;
+  }
+  function fit() {
+    /* Readable first: if the text would be small, hide the least important rows (not on the plan), last ones first, until it is large enough. */
+    var trs = document.getElementsByTagName("tr"), i, cand = [], minPx = Math.max(20, Math.floor(viewH() / 20)), size;
+    for (i = 0; i < trs.length; i++) { trs[i].style.display = ""; }
+    size = search();
+    for (i = trs.length - 1; i >= 0; i--) {
+      if (/(^| )other( |$)/.test(trs[i].className) && !/(^| )now( |$)/.test(trs[i].className) && trs[i].getAttribute("data-t") && trs[i].offsetHeight > 0) { cand.push(trs[i]); }
+    }
+    while (size < minPx && cand.length) { cand.shift().style.display = "none"; size = search(); }
   }
   fit();
   window.addEventListener("resize", fit);
