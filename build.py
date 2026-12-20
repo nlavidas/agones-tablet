@@ -101,15 +101,22 @@ def category(ev):
             return 1
         greek_comp = (lg in ("super league", "stoiximan super league") or
                       ("κυπελλο" in lg and not any(k in lg for k in ("ισπαν", "αγγλ", "ιταλ", "γερμαν", "γαλλ", "fa cup", "copa"))))
+        # The feed sometimes gives a foreign match the Super League name (20/12: Arsenal - Man United),
+        # so a Greek competition needs a Greek club in it.
+        greek_comp = greek_comp and any(is_greek_club(t) for t in teams)
         if any(is_team(t, "ΠΑΝΑΘΗΝΑΙΚΟΣ") for t in teams) and (greek_comp or euro_cup):
             return 2
         if greek_comp or (euro_cup and any(is_greek_club(t) for t in teams)):
             return 3
         if lg in ("super league 2", "superbet league 2"):
             return 8
-        english = lg == "premier league" or "fa cup" in lg or "κυπελλο αγγλιασ" in lg
-        if english or (euro_cup and any_team(teams, CONFIG["english_clubs"])):
+        english = (lg == "premier league" or "fa cup" in lg or "κυπελλο αγγλιασ" in lg or
+                   all(any_team([t], CONFIG["english_clubs"]) for t in teams))
+        # English football: only the big clubs (config english_big_clubs).
+        if (english or euro_cup) and any_team(teams, CONFIG.get("english_big_clubs", CONFIG["english_clubs"])):
             return 5
+        if english:
+            return None
         if any_team(teams, CONFIG["spanish_clubs"]):
             return 7
         return None
@@ -164,7 +171,7 @@ def events_for(feed, day):
             # Internet-only games (ΣΠΟΡ FM TV): listed, never switched to, and only when
             # the game is on no TV channel at all.
             real = [n.strip() for n in names if n and n.strip()]
-            if real and all(INTERNET.search(n) for n in real):
+            if real and all(INTERNET.search(n) for n in real) and cat in CONFIG.get("internet_categories", [2, 4]):
                 chans = [{"number": None, "name": "Internet"}]
                 internet = True
             else:
@@ -182,9 +189,12 @@ def events_for(feed, day):
         p1 = (ev.get("participant1") or {}).get("name", "").strip()
         p2 = (ev.get("participant2") or {}).get("name", "").strip()
         match = f"{p1} - {p2}" if p1 and p2 else (ev.get("event_text") or p1 or p2).strip()
+        comp = comp_greek((ev.get("league") or {}).get("name", "").strip())
+        if cat == 5 and "super league" in comp.lower():
+            comp = "Αγγλικό Πρωτάθλημα"  # the feed's wrong league name for an English match
         games.append({
             "start": start, "end": end, "priority": cat, "category": LABELS[cat],
-            "match": match, "competition": comp_greek((ev.get("league") or {}).get("name", "").strip()),
+            "match": match, "competition": comp,
             "sport": "Μπάσκετ" if sport == "basketball" else ("Ποδόσφαιρο" if sport == "football" else sport_raw),
             "channels": chans, "internet": internet,
         })
@@ -238,7 +248,9 @@ def club_rank(g):
 
 
 def rank(g):
-    return (g["priority"], g["start"], club_rank(g))
+    """Same priority: a game of a big club (config club_order) comes before a game of
+    smaller clubs, even one that started earlier (20/12: Άρης - ΑΕΚ before ΟΦΗ - Καλαμάτα)."""
+    return (g["priority"], club_rank(g) == 99, g["start"], club_rank(g))
 
 
 def plan(games):
@@ -267,7 +279,9 @@ def plan(games):
             if fill:
                 pick = min(fill, key=rank)
             else:
-                part = [g for g in live if g is not best and steps
+                # Between games any game already on fills the gap; at the start of the day only a
+                # Greek Super League game does (20/12: Ολυμπιακός 17:00 until ΠΑΟ at 17:30).
+                part = [g for g in live if g is not best and (steps or g["priority"] in (2, 3))
                         and best["start"] - max(t, g["start"]) >= min_fill]
                 pick = min(part, key=rank) if part else best
                 cut = pick is not best
