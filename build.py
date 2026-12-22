@@ -83,7 +83,8 @@ def category(ev):
     1 Greece national football, 2 Panathinaikos football, 3 Greek football,
     4 Panathinaikos basketball, 5 English football, 6 Olympiacos Euroleague basketball,
     7 Spanish football (Real, Barcelona, Atletico only), 8 Super League 2,
-    9 Greek teams basketball."""
+    9 Greek teams basketball, 10 a match asked for on one day, 11 Italian, Portuguese, English and
+    Spanish football (always, last)."""
     league = (ev.get("league") or {}).get("name", "").strip()
     sport = norm(ev.get("sport_name"))
     p1 = (ev.get("participant1") or {}).get("name", "")
@@ -115,10 +116,12 @@ def category(ev):
         # English football: only the big clubs (config english_big_clubs).
         if (english or euro_cup) and any_team(teams, CONFIG.get("english_big_clubs", CONFIG["english_clubs"])):
             return 5
-        if english:
-            return None
-        if any_team(teams, CONFIG["spanish_clubs"]):
+        if any_team(teams, CONFIG["spanish_clubs"]) and not english:
             return 7
+        # Italian, Portuguese, English and Spanish football always: the last choice, it fills what
+        # the better games leave (config "other_football_keys").
+        if any(k in lg for k in CONFIG.get("other_football_keys", [])):
+            return 11
         return None
     if basketball:
         if any(is_team(t, "ΠΑΝΑΘΗΝΑΙΚΟΣ") for t in teams):
@@ -152,7 +155,7 @@ def events_for(feed, day):
     games = []
     for ev in block.get("events", []):
         ev = fix_mislabel(ev)
-        cat = category(ev) or one_off(ev, key)
+        cat = one_off(ev, key) or category(ev)
         if cat is None:
             continue
         names = [(c or {}).get("name") for c in (ev.get("channel1"), ev.get("channel2"))]

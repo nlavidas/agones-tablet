@@ -159,6 +159,10 @@
     {
       "id": 10,
       "label": "Ποδόσφαιρο: κύπελλο Ιταλίας"
+    },
+    {
+      "id": 11,
+      "label": "Ιταλικό, πορτογαλικό, αγγλικό, ισπανικό ποδόσφαιρο"
     }
   ],
   "club_order": [
@@ -300,6 +304,11 @@
       "day": "15/12",
       "team": "ΠΑΛΕΡΜΟ",
       "category": 10
+    },
+    {
+      "day": "22/12",
+      "team": "ΣΠΟΡΤΙΝΓΚ",
+      "category": 10
     }
   ],
   "competition_greek": {
@@ -323,5 +332,27 @@
   "internet_categories": [
     2,
     4
+  ],
+  "other_football_keys": [
+    "serie a",
+    "coppa italia",
+    "supercoppa",
+    "super cup ιταλιασ",
+    "ιταλικο",
+    "ιταλιασ",
+    "liga portugal",
+    "primeira",
+    "πορτογαλικο",
+    "premier league",
+    "fa cup",
+    "carabao",
+    "αγγλικο",
+    "la liga",
+    "laliga",
+    "copa del rey",
+    "supercopa",
+    "ισπανικο",
+    "κυπελλο ισπανιασ",
+    "κυπελλο ιταλιασ"
   ]
 }
