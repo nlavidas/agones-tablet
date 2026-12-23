@@ -33,6 +33,11 @@ tr.other .match { font-size: 0.78em; font-weight: 400; }
 tr.other .bask { font-size: 0.9em; }
 .switch { font-size: 0.45em; font-weight: 700; color: #0E8388; white-space: nowrap; }
 tr.past { display: none; }
+body.two table.games { display: block; width: 100%; }
+body.two table.games tbody { display: block; -webkit-column-count: 2; column-count: 2; -webkit-column-gap: 0.7em; column-gap: 0.7em; -webkit-column-rule: 0.12em solid #0E8388; column-rule: 0.12em solid #0E8388; }
+body.two table.games tr { display: table; width: 100%; table-layout: auto; -webkit-column-break-inside: avoid; page-break-inside: avoid; break-inside: avoid; }
+body.two .meta, body.two .bask, body.two .switch { white-space: normal; }
+body.two .match { white-space: normal; }
 tr.now td.time { color: #0E8388; }
 div.day { display: none; }
 p.empty, p.done { font-size: 0.9em; line-height: 1.3; margin: 0.6em 0; }
@@ -132,7 +137,13 @@ video.awake { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity
   var body = document.body, root = document.documentElement, wrap = document.getElementById("wrap");
   function viewH() { var a = window.innerHeight || 0, b = root.clientHeight || 0; return (a && b) ? Math.min(a, b) : (a || b || 600); }
   function fits() {
-    return wrap.offsetHeight <= viewH() - 4 && wrap.scrollWidth <= wrap.clientWidth + 1;
+    if (wrap.offsetHeight > viewH() - 4 || wrap.scrollWidth > wrap.clientWidth + 1) { return false; }
+    if (body.className === "two") {
+      /* In two columns no row may be wider than its column (it would cross the line). */
+      var rs = document.getElementsByTagName("tr"), k, lim = (wrap.clientWidth - 24) / 2;
+      for (k = 0; k < rs.length; k++) { if (rs[k].offsetWidth > lim) { return false; } }
+    }
+    return true;
   }
   function search() {
     var lo = 8, hi = Math.max(24, Math.floor(viewH() / 4)), mid;
@@ -144,15 +155,23 @@ video.awake { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity
     body.style.fontSize = lo + "px";
     return lo;
   }
+  function best() {
+    /* Try one column and two columns; keep the layout with the larger text. */
+    var one, two;
+    body.className = ""; one = search();
+    body.className = "two"; two = search();
+    if (two > one) { return two; }
+    body.className = ""; return search();
+  }
   function fit() {
-    /* Readable first: if the text would be small, hide the least important rows (not on the plan), last ones first, until it is large enough. */
+    /* Everything is shown: one column, or two columns when the text comes out larger. Only if the text would still be small, hide the least important rows (not on the plan), last ones first. */
     var trs = document.getElementsByTagName("tr"), i, cand = [], minPx = Math.max(20, Math.floor(viewH() / 20)), size;
     for (i = 0; i < trs.length; i++) { trs[i].style.display = ""; }
-    size = search();
+    size = best();
     for (i = trs.length - 1; i >= 0; i--) {
       if (/(^| )other( |$)/.test(trs[i].className) && !/(^| )now( |$)/.test(trs[i].className) && trs[i].getAttribute("data-t") && trs[i].offsetHeight > 0) { cand.push(trs[i]); }
     }
-    while (size < minPx && cand.length) { cand.shift().style.display = "none"; size = search(); }
+    while (size < minPx && cand.length) { cand.shift().style.display = "none"; size = best(); }
   }
   fit();
   window.addEventListener("resize", fit);
