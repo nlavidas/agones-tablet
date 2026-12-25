@@ -84,7 +84,7 @@ def category(ev):
     4 Panathinaikos basketball, 5 English football, 6 Olympiacos Euroleague basketball,
     7 Spanish football (Real, Barcelona, Atletico only), 8 Super League 2,
     9 Greek teams basketball, 10 a match asked for on one day, 11 Italian, Portuguese, English and
-    Spanish football (always, last)."""
+    Spanish football (always, last), 12 Giannis in the NBA (only as the last option)."""
     league = (ev.get("league") or {}).get("name", "").strip()
     sport = norm(ev.get("sport_name"))
     p1 = (ev.get("participant1") or {}).get("name", "")
@@ -130,6 +130,9 @@ def category(ev):
             return 6
         if greece or lg in ("gbl", "basket league") or any_team(teams, CONFIG["greek_basketball_clubs"]):
             return 9
+        # Giannis (Miami Heat): the last option, see last_option().
+        if lg == "nba" and any_team(teams, CONFIG["last_option"]["teams"]):
+            return CONFIG["last_option"]["category"]
         return None
     return None
 
@@ -141,6 +144,17 @@ def one_off(ev, key):
         if item["day"] == key and any(norm(item["team"]) in t for t in teams):
             return item["category"]
     return None
+
+
+def last_option(games):
+    """Giannis's game stays only if it starts in the evening or at night, before midnight (config
+    last_option "from"), and no other game of the list is on at the same time."""
+    rule = CONFIG["last_option"]
+    first = dt.time(*map(int, rule["from"].split(":")))
+    others = [g for g in games if g["priority"] != rule["category"]]
+    return [g for g in games if g["priority"] != rule["category"]
+            or (g["start"].time() >= first
+                and not any(o["start"] < g["end"] and g["start"] < o["end"] for o in others))]
 
 
 def comp_greek(name):
@@ -206,6 +220,7 @@ def events_for(feed, day):
     tv = [g for g in games if not g["internet"]]
     games = [g for g in games if not g["internet"]
              or not any(abs(o["start"] - g["start"]) <= clash for o in tv)]
+    games = last_option(games)
     games.sort(key=lambda g: (g["start"], g["priority"]))
     return games
 

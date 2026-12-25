@@ -313,18 +313,16 @@
       "day": "22/12",
       "team": "ΣΠΟΡΤΙΝΓΚ",
       "category": 10
-    },
-    {
-      "day": "25/12",
-      "team": "ΜΑΪΑΜΙ",
-      "category": 12
-    },
-    {
-      "day": "25/12",
-      "team": "MIAMI",
-      "category": 12
     }
   ],
+  "last_option": {
+    "category": 12,
+    "teams": [
+      "ΜΑΪΑΜΙ",
+      "MIAMI"
+    ],
+    "from": "18:00"
+  },
   "competition_greek": {
     "Premier League": "Αγγλικό Πρωτάθλημα",
     "Serie A": "Ιταλικό Πρωτάθλημα",
